@@ -231,10 +231,12 @@ This reads `CarPrice_Assignment.csv`, applies brand-name corrections, trains the
 pipeline, prints evaluation metrics, and overwrites `model_pipeline.pkl` and
 `model_meta.json`. Restart the Flask app afterwards to load the new model.
 
-## 🤝 Contributing
+## 🤝 Screenshots
+<img width="1900" height="1078" alt="Screenshot 2026-12-16 204634" src="https://github.com/user-attachments/assets/72ea909a-b4b3-47ff-b0b3-8454b4ad364f" />
 
-Issues and pull requests are welcome. For major changes, please open an issue first to
-discuss what you would like to change.
+<img width="1896" height="1078" alt="Screenshot 2026-12-16 204649" src="https://github.com/user-attachments/assets/b28966a0-72b0-4db2-bdeb-4b5781a4e452" />
+
+<img width="1896" height="1078" alt="Screenshot 2026-12-16 204703" src="https://github.com/user-attachments/assets/c8247e62-0dff-48c2-aa1e-fa65f3620ff2" />
 
 ## 📄 License
 
