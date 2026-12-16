@@ -133,11 +133,12 @@ def predict():
             continue
 
         if name in meta["categorical"]:
-            if str(raw) not in meta["categorical"][name]["options"]:
+            value = str(raw).strip().lower()
+            if value not in meta["categorical"][name]["options"]:
                 errors.append(f"{label}: '{raw}' is not a known option.")
                 error_fields.append(name)
                 continue
-            row[name] = str(raw)
+            row[name] = value
         else:
             try:
                 value = float(raw)

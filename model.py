@@ -6,8 +6,13 @@ import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    median_absolute_error,
+    r2_score,
+)
+from sklearn.model_selection import GroupKFold, KFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -76,19 +81,41 @@ gb_pipeline.fit(X_train, y_train)
 # Make predictions
 y_pred = gb_pipeline.predict(X_test)
 
-# Evaluate the model
-r2 = r2_score(y_test, y_pred)
-mae_log = mean_absolute_error(y_test, y_pred)
+# Evaluate the model — log scale (what the model optimises) and dollar scale
+r2_log = float(r2_score(y_test, y_pred))
+mae_log = float(mean_absolute_error(y_test, y_pred))
 rmse_log = float(np.sqrt(mean_squared_error(y_test, y_pred)))
-mae_usd = mean_absolute_error(np.expm1(y_test), np.expm1(y_pred))
-cv_r2 = cross_val_score(gb_pipeline, X, y, cv=5, scoring="r2")
+
+y_test_usd = np.expm1(y_test)
+y_pred_usd = np.expm1(y_pred)
+r2_usd = float(r2_score(y_test_usd, y_pred_usd))
+mae_usd = float(mean_absolute_error(y_test_usd, y_pred_usd))
+rmse_usd = float(np.sqrt(mean_squared_error(y_test_usd, y_pred_usd)))
+medae_usd = float(median_absolute_error(y_test_usd, y_pred_usd))
+
+# Shuffled 5-fold CV so every fold sees a representative mix of cars
+kf = KFold(n_splits=5, shuffle=True, random_state=42)
+cv_r2 = cross_val_score(gb_pipeline, X, y, cv=kf, scoring="r2")
+
+# Grouped-by-brand CV: how well does it do on brands it has never seen?
+gkf = GroupKFold(n_splits=5)
+cv_r2_grouped = cross_val_score(
+    gb_pipeline, X, y, cv=gkf, groups=X["brand"], scoring="r2"
+)
+
+# Empirical coverage of the approximate +-1 RMSE(log) band on the test split
+interval_coverage = float(np.mean(np.abs(y_test - y_pred) <= rmse_log))
 
 print("Gradient Boosting Model Performance (test split)")
-print(f"R^2 Score     : {r2:.4f}")
-print(f"MAE (log)     : {mae_log:.4f}")
-print(f"RMSE (log)    : {rmse_log:.4f}")
-print(f"MAE (USD)     : {mae_usd:,.0f}")
-print(f"5-fold CV R^2 : {cv_r2.mean():.4f} +/- {cv_r2.std():.4f}")
+print(f"R^2 Score (log)  : {r2_log:.4f}   R^2 (USD): {r2_usd:.4f}")
+print(f"MAE (log)        : {mae_log:.4f}")
+print(f"RMSE (log)       : {rmse_log:.4f}")
+print(f"MAE (USD)        : {mae_usd:,.0f}")
+print(f"RMSE (USD)       : {rmse_usd:,.0f}")
+print(f"MedAE (USD)      : {medae_usd:,.0f}")
+print(f"Shuffled 5-fold CV R^2 : {cv_r2.mean():.4f} +/- {cv_r2.std():.4f}")
+print(f"Grouped 5-fold CV R^2  : {cv_r2_grouped.mean():.4f} +/- {cv_r2_grouped.std():.4f}")
+print(f"+-1 RMSE(log) band covers {interval_coverage * 100:.0f}% of test rows")
 
 
 # Save the fitted pipeline object
@@ -97,11 +124,36 @@ with open(PIPELINE_PATH, "wb") as f:
 
 meta = {
     "n_rows": int(len(df)),
+    "target": "log1p(price)",
     "metrics": {
-        "r2": float(r2),
-        "mae_usd": float(mae_usd),
+        # log scale (what the model is trained to minimise)
+        "r2": r2_log,
+        "r2_log": r2_log,
+        "mae_log": mae_log,
         "rmse_log": rmse_log,
+        # dollar scale (expm1-transformed predictions)
+        "r2_usd": r2_usd,
+        "mae_usd": mae_usd,
+        "rmse_usd": rmse_usd,
+        "medae_usd": medae_usd,
+        # cross-validation on the full dataset (log scale)
+        "cv_folds": "KFold(n_splits=5, shuffle=True, random_state=42)",
         "cv_r2_mean": float(cv_r2.mean()),
+        "cv_r2_std": float(cv_r2.std()),
+        "cv_grouped_folds": "GroupKFold(n_splits=5) grouped by brand",
+        "cv_grouped_r2_mean": float(cv_r2_grouped.mean()),
+        "cv_grouped_r2_std": float(cv_r2_grouped.std()),
+    },
+    "interval": {
+        "kind": "approx_log_rmse",
+        "description": "low/high = expm1(log_price -/+ 1 * rmse_log)",
+        "test_coverage": interval_coverage,
+        "calibrated": False,
+        "note": (
+            "Rough log-space band using +-1 RMSE(log), not a calibrated prediction "
+            "interval or quantile range. On the test split it covered "
+            f"{interval_coverage * 100:.0f}% of cars."
+        ),
     },
     "price": {
         "min": float(df["price"].min()),

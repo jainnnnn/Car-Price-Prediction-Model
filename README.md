@@ -67,10 +67,6 @@ CarPricePredictionModel/
 │   ├── script.js              # Form submission and result rendering
 │   ├── style.css              # Styling and responsive layout
 │   └── images/bg.png          # Background image
-├── screenshots/               # Additional screenshots
-├── image.png                  # README screenshots
-├── image-1.png
-├── image-2.png
 ├── README.md
 ├── LICENSE                    # MIT License
 └── .gitignore
@@ -134,23 +130,37 @@ specifications to see how the estimate changes.
 
 ### Evaluation
 
-| Metric | Held-out test split | 5-fold cross-validation |
-|---|---|---|
-| R² | **0.944** | **0.768** |
-| MAE (log) | 0.107 | — |
-| RMSE (log) | 0.123 | — |
-| MAE (USD) | **~$1,591** | — |
+Metrics are reported on both scales: the **log scale** (the target the model is trained
+to minimise) and the **dollar scale** (predictions converted back with `expm1`).
 
-> **Why is CV lower than the test score?** The dataset is ordered by manufacturer, and
-> the CV folds are not shuffled, so some folds contain brands the model has never seen.
-> This makes the CV score a conservative estimate. A shuffled 5-fold CV gives R² ≈ 0.92;
-> grouped-by-brand CV gives R² ≈ 0.74, which reflects performance on genuinely new brands.
+| Metric | Held-out test split (41 cars) |
+|---|---|
+| R² (log price) | **0.944** |
+| MAE (log) | 0.107 |
+| RMSE (log) | 0.123 |
+| R² (USD) | **0.939** |
+| MAE (USD) | **$1,591** |
+| RMSE (USD) | $2,199 |
+| Median absolute error (USD) | $1,219 |
+
+| Cross-validation (5 folds, full dataset, log price) | R² |
+|---|---|
+| Shuffled `KFold(shuffle=True, random_state=42)` | **0.916 ± 0.021** |
+| `GroupKFold` grouped by brand (unseen brands) | **0.741 ± 0.206** |
+
+> **Why report both CV numbers?** The dataset is ordered by manufacturer, so shuffled
+> folds give a representative mix of cars and estimate performance on similar brands
+> (R² ≈ 0.92). Grouped-by-brand folds hold out entire manufacturers and estimate
+> performance on genuinely new brands (R² ≈ 0.74) — noticeably lower. The single 41-car
+> test split (R² ≈ 0.94) is closest to the shuffled-CV result.
 
 ### Limitations
 
 - The estimate is the **median** price on a log scale, not the expected mean price.
-- The `low`/`high` range is an approximate `±1 × RMSE(log)` band, **not** a calibrated
-  prediction interval.
+- The `low`/`high` range is `±1 × RMSE(log)` — a rough log-space band, **not** a
+  calibrated prediction interval or quantile range. On the test split it covered only
+  **61%** of cars (not the ~68% a true ±1σ interval would imply). The API supplies
+  `low`/`high` for convenience, not as a statistical guarantee.
 - Predictions are unreliable outside the feature ranges seen during training; the API
   returns a note when this happens.
 - The model is trained on 205 cars and is intended for demonstration and educational use.
@@ -160,6 +170,8 @@ specifications to see how the estimate changes.
 ### `POST /predict`
 
 Accepts a JSON object with all 24 feature values and returns a price estimate.
+Categorical strings are trimmed and lower-cased (so `" Toyota "` is accepted as
+`"toyota"`), and integer fields must be whole numbers.
 
 **Request**
 
@@ -201,7 +213,7 @@ Accepts a JSON object with all 24 feature values and returns a price estimate.
 |---|---|---|
 | `ok` | boolean | Whether prediction succeeded |
 | `price` | number | Point estimate in USD |
-| `low`, `high` | number | Approximate likely price range in USD |
+| `low`, `high` | number | Approximate likely price range in USD (`±1 × RMSE(log)`, not calibrated) |
 | `notes` | string[] | Non-fatal warnings (e.g. value outside training range) |
 | `errors` | string[] | Human-readable validation errors |
 | `error_fields` | string[] | Input names corresponding to each error |
@@ -218,16 +230,6 @@ python model.py
 This reads `CarPrice_Assignment.csv`, applies brand-name corrections, trains the full
 pipeline, prints evaluation metrics, and overwrites `model_pipeline.pkl` and
 `model_meta.json`. Restart the Flask app afterwards to load the new model.
-
-## 📸 Screenshots
-
-| Input form — top | Input form — bottom |
-|---|---|
-| ![Input form, top](image.png) | ![Input form, bottom](image-1.png) |
-
-**Estimate result**
-
-![Price estimate result](image-2.png)
 
 ## 🤝 Contributing
 

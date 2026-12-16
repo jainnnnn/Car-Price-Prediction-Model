@@ -1,10 +1,28 @@
 {
   "n_rows": 205,
+  "target": "log1p(price)",
   "metrics": {
     "r2": 0.9440742414743605,
-    "mae_usd": 1590.715343426043,
+    "r2_log": 0.9440742414743605,
+    "mae_log": 0.10663362862892681,
     "rmse_log": 0.12317387565369058,
-    "cv_r2_mean": 0.7683186948117281
+    "r2_usd": 0.9387582342950512,
+    "mae_usd": 1590.715343426043,
+    "rmse_usd": 2198.788582496866,
+    "medae_usd": 1219.4810345588585,
+    "cv_folds": "KFold(n_splits=5, shuffle=True, random_state=42)",
+    "cv_r2_mean": 0.9159210886471747,
+    "cv_r2_std": 0.020528485111916295,
+    "cv_grouped_folds": "GroupKFold(n_splits=5) grouped by brand",
+    "cv_grouped_r2_mean": 0.7410118028089333,
+    "cv_grouped_r2_std": 0.20628338197401067
+  },
+  "interval": {
+    "kind": "approx_log_rmse",
+    "description": "low/high = expm1(log_price -/+ 1 * rmse_log)",
+    "test_coverage": 0.6097560975609756,
+    "calibrated": false,
+    "note": "Rough log-space band using +-1 RMSE(log), not a calibrated prediction interval or quantile range. On the test split it covered 61% of cars."
   },
   "price": {
     "min": 5118.0,

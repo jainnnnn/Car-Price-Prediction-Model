@@ -65,7 +65,7 @@
       <div id="state-result" hidden>
         <h2>Estimated price</h2>
         <p class="price" id="price-main">$0</p>
-        <p class="range">Likely between <strong id="price-low"></strong> and <strong id="price-high"></strong></p>
+        <p class="range">Rough range <strong id="price-low"></strong> to <strong id="price-high"></strong> (approximate ±1 RMSE band, not a calibrated interval)</p>
 
         <div class="ruler" aria-hidden="true"
              data-min="{{ meta.price.min }}" data-max="{{ meta.price.max }}">
@@ -84,12 +84,14 @@
       </div>
 
       <dl class="model-facts">
-        <div><dt>Model accuracy (R²)</dt><dd>{{ '%.2f'|format(meta.metrics.r2) }}</dd></div>
-        <div><dt>Typical error</dt><dd>about ${{ '{:,.0f}'.format(meta.metrics.mae_usd) }}</dd></div>
+        <div><dt>Test R² (log price)</dt><dd>{{ '%.2f'|format(meta.metrics.r2) }}</dd></div>
+        <div><dt>Typical error (MAE)</dt><dd>about ${{ '{:,.0f}'.format(meta.metrics.mae_usd) }}</dd></div>
       </dl>
       <p class="model-note">
-        R² is on a held-out test split of {{ meta.n_rows }} cars; 5-fold cross-validation gives
-        R² = {{ '%.2f'|format(meta.metrics.cv_r2_mean) }}, so expect some variation on new cars.
+        R² is on a held-out test split of {{ meta.n_rows }} cars (log-price scale);
+        shuffled 5-fold CV gives R² = {{ '%.2f'|format(meta.metrics.cv_r2_mean) }},
+        and grouped-by-brand CV gives R² = {{ '%.2f'|format(meta.metrics.cv_grouped_r2_mean) }},
+        so expect more error on unfamiliar brands.
       </p>
     </aside>
   </main>
