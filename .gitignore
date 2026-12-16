@@ -19,3 +19,6 @@ Thumbs.db
 # Environment files
 .env
 .env.*
+
+# Local screenshots (README uses GitHub-hosted images)
+screenshots/

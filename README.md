@@ -40,6 +40,10 @@ pipeline, so training and serving use exactly the same transformations.
   states, `aria-invalid` feedback, reduced-motion support
 - 🔁 **One-command retraining** — `python model.py` rebuilds `model_pipeline.pkl` and
   `model_meta.json`
+- 🧪 **Automated test suite** — 22 pytest tests verify model/metadata consistency and
+  API validation behaviour
+- 🚀 **Production-ready serving** — Waitress is pinned in `requirements.txt` for running
+  beyond the Flask development server
 
 ## 🛠️ Tech Stack
 
@@ -60,7 +64,13 @@ CarPricePredictionModel/
 ├── model_pipeline.pkl         # Trained pipeline (preprocessing + regressor)
 ├── model_meta.json            # Feature ranges, categories, metrics
 ├── CarPrice_Assignment.csv    # Dataset (205 cars, 26 columns)
-├── requirements.txt           # Pinned Python dependencies
+├── requirements.txt           # Pinned runtime dependencies (incl. waitress)
+├── requirements-dev.txt       # Test dependencies (pytest)
+├── pytest.ini                 # Pytest configuration
+├── tests/
+│   ├── conftest.py            # Shared Flask client and fixtures
+│   ├── test_artifacts.py      # Pipeline/meta/data consistency tests
+│   └── test_api.py            # /predict validation and normalization tests
 ├── templates/
 │   └── index.html             # Jinja2 page template
 ├── static/
@@ -94,11 +104,14 @@ python -m venv .venv
 # macOS / Linux
 source .venv/bin/activate
 
-# 3. Install dependencies
+# 3. Install runtime dependencies
 pip install -r requirements.txt
+
+# Optional: install test dependencies too
+pip install -r requirements-dev.txt
 ```
 
-### Run the App
+### Run the App (Development)
 
 ```bash
 python app.py
@@ -107,6 +120,40 @@ python app.py
 Open **http://127.0.0.1:5000** in your browser. The form is pre-filled with typical
 (median) values, so you can press **Estimate price** immediately and then adjust
 specifications to see how the estimate changes.
+
+### Run the App (Production / LAN)
+
+Flask's built-in server is for development only. For anything beyond `127.0.0.1`, use
+**Waitress** (already included in `requirements.txt` and works well on Windows):
+
+```bash
+waitress-serve --listen=127.0.0.1:5000 app:app
+```
+
+To expose it on your local network, bind to `0.0.0.0:5000` instead (or choose another
+port). On Linux/macOS you can use Gunicorn instead:
+`gunicorn --bind 0.0.0.0:5000 app:app`.
+
+## ✅ Running Tests
+
+The project ships with a pytest suite covering model artifact consistency and the API:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+What is tested:
+
+- `tests/test_artifacts.py` — `model_pipeline.pkl` features match `model_meta.json`;
+  encoder categories match the options exposed by the API/UI; numeric ranges, medians
+  and price stats match the training split of `CarPrice_Assignment.csv`; all required
+  log-scale and dollar-scale metrics exist and are finite.
+- `tests/test_api.py` — `/predict` accepts every categorical option; trims whitespace
+  and lower-cases category strings; rejects missing fields, empty strings, unknown
+  categories, fractional values for integer fields, booleans, non-numeric values,
+  non-object JSON, and malformed JSON with HTTP 400 + `error_fields`; returns notes for
+  out-of-range values; verifies `low`/`high` use `expm1` consistently.
 
 ## 🧪 Model Details
 

@@ -38,18 +38,18 @@
     },
     "wheelbase": {
       "min": 86.6,
-      "max": 120.9,
-      "median": 97.0,
+      "max": 115.6,
+      "median": 96.75,
       "is_int": false
     },
     "carlength": {
-      "min": 141.1,
-      "max": 208.1,
-      "median": 173.2,
+      "min": 144.6,
+      "max": 202.6,
+      "median": 173.1,
       "is_int": false
     },
     "carwidth": {
-      "min": 60.3,
+      "min": 61.8,
       "max": 72.3,
       "median": 65.5,
       "is_int": false
@@ -61,15 +61,15 @@
       "is_int": false
     },
     "curbweight": {
-      "min": 1488.0,
+      "min": 1819.0,
       "max": 4066.0,
-      "median": 2414.0,
+      "median": 2422.5,
       "is_int": true
     },
     "enginesize": {
-      "min": 61.0,
+      "min": 70.0,
       "max": 326.0,
-      "median": 120.0,
+      "median": 119.5,
       "is_int": true
     },
     "boreratio": {
@@ -81,7 +81,7 @@
     "stroke": {
       "min": 2.07,
       "max": 4.17,
-      "median": 3.29,
+      "median": 3.2800000000000002,
       "is_int": false
     },
     "compressionratio": {
@@ -91,7 +91,7 @@
       "is_int": false
     },
     "horsepower": {
-      "min": 48.0,
+      "min": 52.0,
       "max": 288.0,
       "median": 95.0,
       "is_int": true
@@ -104,13 +104,13 @@
     },
     "citympg": {
       "min": 13.0,
-      "max": 49.0,
+      "max": 45.0,
       "median": 24.0,
       "is_int": true
     },
     "highwaympg": {
       "min": 16.0,
-      "max": 54.0,
+      "max": 50.0,
       "median": 30.0,
       "is_int": true
     }
@@ -180,7 +180,6 @@
         "five",
         "four",
         "six",
-        "three",
         "twelve",
         "two"
       ],

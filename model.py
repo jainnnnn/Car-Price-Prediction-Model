@@ -160,19 +160,21 @@ meta = {
         "median": float(df["price"].median()),
         "max": float(df["price"].max()),
     },
+    # Feature ranges and categories come from the training split only, so every
+    # option the UI offers is one the fitted encoder/scaler actually saw.
     "numeric": {
         col: {
-            "min": float(X[col].min()),
-            "max": float(X[col].max()),
-            "median": float(X[col].median()),
-            "is_int": bool(pd.api.types.is_integer_dtype(X[col])),
+            "min": float(X_train[col].min()),
+            "max": float(X_train[col].max()),
+            "median": float(X_train[col].median()),
+            "is_int": bool(pd.api.types.is_integer_dtype(X_train[col])),
         }
         for col in numerical_cols
     },
     "categorical": {
         col: {
-            "options": sorted(X[col].astype(str).unique().tolist()),
-            "default": str(X[col].mode().iloc[0]),
+            "options": sorted(X_train[col].astype(str).unique().tolist()),
+            "default": str(X_train[col].mode().iloc[0]),
         }
         for col in categorical_cols
     },
